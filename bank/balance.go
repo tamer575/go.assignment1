@@ -59,3 +59,6 @@ func (a *Account) Transfer(amount float64, toAccount *Account) error {
 func (a *Account) History() []Transaction {
 	return a.Transactions
 }
+func (a *Account) GetBalance() float64 {
+	return a.Balance
+}
