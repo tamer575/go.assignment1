@@ -55,3 +55,7 @@ func (a *Account) Transfer(amount float64, toAccount *Account) error {
 	toAccount.Transactions = append(toAccount.Transactions, Transaction{Type: "Transfer from " + a.AccountNum, Amount: amount, BalanceAfter: toAccount.Balance})
 	return nil
 }
+
+func (a *Account) History() []Transaction {
+	return a.Transactions
+}
