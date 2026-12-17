@@ -3,16 +3,15 @@ package bank
 import (
 	"bufio"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
 
-type Account struct {
-	AccountNum   string
-	Balance      float64
-	Transactions []Transaction
-	HolderName   string
+type BankAccount struct {
+	AccountNumber string
+	HolderName    string
+	Balance       float64
+	Transactions  []Transaction
 }
 type Transaction struct {
 	Amount       float64
@@ -20,13 +19,13 @@ type Transaction struct {
 	BalanceAfter float64
 }
 
-func newAccount(AccountNum string, HolderName string) *Account {
-	return &Account{AccountNum: AccountNum, Balance: 0.0, Transactions: []Transaction{}, HolderName: HolderName}
+func newAccount(number, holder string) *BankAccount {
+	return &BankAccount{AccountNumber: number, HolderName: holder, Transactions: []Transaction{}}
 }
 
-func (a *Account) Deposit(amount float64) error {
+func (a *BankAccount) Deposit(amount float64) error {
 	if amount <= 0 {
-		return fmt.Errorf("Deposit amount must be positive.")
+		return fmt.Errorf("deposit amount must be greater than 0")
 
 	}
 	a.Balance += amount
@@ -34,36 +33,36 @@ func (a *Account) Deposit(amount float64) error {
 	return nil
 }
 
-func (a *Account) withdraw(amount float64) error {
+func (a *BankAccount) Withdraw(amount float64) error {
 	if amount <= 0 {
-		return fmt.Errorf("Withdrawal amount must be positive.")
+		return fmt.Errorf("withdrawal amount must be greater than 0")
 	}
 	if amount > a.Balance {
-		return fmt.Errorf("Insufficient funds.")
+		return fmt.Errorf("insufficient funds")
 	}
 	a.Balance -= amount
 	a.Transactions = append(a.Transactions, Transaction{Type: "Withdrawal", Amount: amount, BalanceAfter: a.Balance})
 	return nil
 }
 
-func (a *Account) Transfer(amount float64, toAccount *Account) error {
+func (a *BankAccount) Transfer(amount float64, toAccount *BankAccount) error {
 	if amount <= 0 {
-		return fmt.Errorf("Transfer amount must be positive.")
+		return fmt.Errorf("transfer amount must be greater than 0")
 	}
 	if amount > a.Balance {
-		return fmt.Errorf("Insufficient funds.")
+		return fmt.Errorf("insufficient funds")
 	}
 	a.Balance -= amount
 	toAccount.Balance += amount
-	a.Transactions = append(a.Transactions, Transaction{Type: "Transfer to " + toAccount.AccountNum, Amount: amount, BalanceAfter: a.Balance})
-	toAccount.Transactions = append(toAccount.Transactions, Transaction{Type: "Transfer from " + a.AccountNum, Amount: amount, BalanceAfter: toAccount.Balance})
+	a.Transactions = append(a.Transactions, Transaction{Type: "Transfer to " + toAccount.AccountNumber, Amount: amount, BalanceAfter: a.Balance})
+	toAccount.Transactions = append(toAccount.Transactions, Transaction{Type: "Transfer from " + a.AccountNumber, Amount: amount, BalanceAfter: toAccount.Balance})
 	return nil
 }
 
-func (a *Account) History() []Transaction {
+func (a *BankAccount) History() []Transaction {
 	return a.Transactions
 }
-func (a *Account) GetBalance() float64 {
+func (a *BankAccount) GetBalance() float64 {
 	return a.Balance
 }
 
@@ -78,40 +77,39 @@ func readLine(sc *bufio.Scanner, prompt string) string {
 func readAmount(sc *bufio.Scanner) (float64, bool) {
 	amt, err := strconv.ParseFloat(readLine(sc, "Amount: "), 64)
 	if err != nil {
-		fmt.Println("Invalid number.")
+		fmt.Println("Error: invalid number")
 		return 0, false
 	}
 	return amt, true
 }
-
-func Run() {
-	sc := bufio.NewScanner(os.Stdin)
-	accounts := make(map[string]*Account)
+func Run(sc *bufio.Scanner) {
+	accounts := make(map[string]*BankAccount)
 	for {
-		fmt.Println("\n=== Bank Account ===")
-		fmt.Println("1.Create Account  2. Log in  0. Exit")
+		fmt.Println("\n=== Bank ===")
+		fmt.Println("1. Create account  2. Log in  0. Back")
+		fmt.Print("> ")
 		if !sc.Scan() {
 			return
 		}
 		switch strings.TrimSpace(sc.Text()) {
 		case "1":
-			num := readLine(sc, "Enter Account Number: ")
+			num := readLine(sc, "Account number: ")
 			if num == "" {
-				fmt.Println("Account number cannot be empty.")
+				fmt.Println("Error: account number cannot be empty")
 				continue
 			}
 			if _, ok := accounts[num]; ok {
-				fmt.Println("Account already exists.")
+				fmt.Println("Error: account already exists")
 				continue
 			}
-			name := readLine(sc, "Enter Holder Name: ")
+			name := readLine(sc, "Holder name: ")
 			accounts[num] = newAccount(num, name)
 			fmt.Println("Account created.")
 		case "2":
-			num := readLine(sc, "Enter Account Number: ")
+			num := readLine(sc, "Account number: ")
 			acc, ok := accounts[num]
 			if !ok {
-				fmt.Println("Account not found.")
+				fmt.Println("Error: account not found")
 				continue
 			}
 			Menu(sc, acc, accounts)
@@ -123,38 +121,33 @@ func Run() {
 	}
 }
 
-func Menu(sc *bufio.Scanner, account *Account, accounts map[string]*Account) {
+func Menu(sc *bufio.Scanner, account *BankAccount, accounts map[string]*BankAccount) {
 	for {
-		fmt.Println("\n=== Bank Account ===")
-		fmt.Println("1.Get Balance  2. Deposit  3. Transfer  4. History  5. Withdraw  0. Exit")
+		fmt.Printf("\n=== Account %s (%s) ===\n", account.AccountNumber, account.HolderName)
+		fmt.Println("1. Deposit  2. Withdraw  3. Balance  4. Transaction history  5. Transfer  0. Back")
 		fmt.Print("> ")
 		if !sc.Scan() {
 			return
 		}
 		switch strings.TrimSpace(sc.Text()) {
 		case "1":
-			fmt.Printf("Balance: %.2f\n", account.GetBalance())
-		case "2":
 			if amt, ok := readAmount(sc); ok {
 				if err := account.Deposit(amt); err != nil {
-					fmt.Println(err)
+					fmt.Println("Error:", err)
 				} else {
 					fmt.Println("Deposit successful.")
 				}
 			}
-		case "3":
-			to, ok := accounts[readLine(sc, "Recipient Account Number: ")]
-			if !ok || to == account {
-				fmt.Println("Invalid recipient.")
-				continue
-			}
+		case "2":
 			if amt, ok := readAmount(sc); ok {
-				if err := account.Transfer(amt, to); err != nil {
-					fmt.Println(err)
+				if err := account.Withdraw(amt); err != nil {
+					fmt.Println("Error:", err)
 				} else {
-					fmt.Println("Transfer successful.")
+					fmt.Println("Withdrawal successful.")
 				}
 			}
+		case "3":
+			fmt.Printf("Balance: %.2f\n", account.GetBalance())
 		case "4":
 			h := account.History()
 			if len(h) == 0 {
@@ -164,11 +157,16 @@ func Menu(sc *bufio.Scanner, account *Account, accounts map[string]*Account) {
 				fmt.Printf("%d. %s: %.2f (balance: %.2f)\n", i+1, t.Type, t.Amount, t.BalanceAfter)
 			}
 		case "5":
+			to, ok := accounts[readLine(sc, "Recipient account number: ")]
+			if !ok || to == account {
+				fmt.Println("Error: invalid recipient")
+				continue
+			}
 			if amt, ok := readAmount(sc); ok {
-				if err := account.withdraw(amt); err != nil {
-					fmt.Println(err)
+				if err := account.Transfer(amt, to); err != nil {
+					fmt.Println("Error:", err)
 				} else {
-					fmt.Println("Withdrawal successful.")
+					fmt.Println("Transfer successful.")
 				}
 			}
 		case "0":

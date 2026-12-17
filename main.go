@@ -6,9 +6,10 @@ import (
 	"os"
 	"strings"
 
-	bank "github.com/tamer575/assignment1/bank"
+	"github.com/tamer575/assignment1/bank"
+	"github.com/tamer575/assignment1/company"
 	"github.com/tamer575/assignment1/library"
-	shape "github.com/tamer575/assignment1/shapes"
+	"github.com/tamer575/assignment1/shapes"
 )
 
 func main() {
@@ -24,10 +25,11 @@ func main() {
 		case "1":
 			library.Run(sc)
 		case "2":
-			shape.Run(sc)
+			shapes.Run(sc)
 		case "3":
+			company.Run(sc)
 		case "4":
-			bank.Run()
+			bank.Run(sc)
 		case "0":
 			fmt.Println("Bye!")
 			return
