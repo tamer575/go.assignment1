@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	bank "github.com/tamer575/assignment1/bank"
 	"github.com/tamer575/assignment1/library"
 	shape "github.com/tamer575/assignment1/shapes"
 )
@@ -26,6 +27,7 @@ func main() {
 			shape.Run(sc)
 		case "3":
 		case "4":
+			bank.Run()
 		case "0":
 			fmt.Println("Bye!")
 			return
